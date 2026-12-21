@@ -25,7 +25,7 @@ func New() *Storage {
 	return &Storage{store: make(map[string]Note)}
 }
 
-func (s *Storage) Add(id, content string) error {
+func (s *Storage) Create(id, content string) error {
 	if id == "" {
 		return ErrInvalidID
 	}
