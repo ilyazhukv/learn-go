@@ -4,14 +4,20 @@ BUILD_DIR := bin
 all: build
 
 run:
-	go run ./cmd/server
+	@go run ./cmd/server
 
 build:
-	mkdir -p $(BUILD_DIR)
+	@mkdir -p $(BUILD_DIR)
 	go build -o $(BUILD_DIR)/$(APP_NAME) ./cmd/server
 
 test:
-	go test ./...
+	@go test ./...
+
+fmt:
+	@go fmt ./...
+
+vet:
+	@go vet ./...
 
 clean:
 	rm -rf bin
