@@ -11,7 +11,7 @@ build:
 	go build -o $(BUILD_DIR)/$(APP_NAME) ./cmd/server
 
 test:
-	@go test ./...
+	@go test -race ./...
 
 fmt:
 	@go fmt ./...
@@ -22,4 +22,4 @@ vet:
 clean:
 	rm -rf bin
 
-.PHONY: all run build test clean
+.PHONY: all run build test fmt vet clean

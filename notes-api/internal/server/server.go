@@ -35,7 +35,7 @@ func (srv *Server) Mux() *http.ServeMux {
 	mux.HandleFunc("GET /notes", srv.handleList)
 	mux.HandleFunc("GET /notes/{id}", srv.handleGet)
 	mux.HandleFunc("PUT /notes/{id}", srv.handleUpdate)
-	mux.HandleFunc("DELET /notes/{id}", srv.handleDelete)
+	mux.HandleFunc("DELETE /notes/{id}", srv.handleDelete)
 
 	return mux
 }
