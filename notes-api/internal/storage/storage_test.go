@@ -124,16 +124,16 @@ func TestUpdate(t *testing.T) {
 		t.Fatalf("got: %v; want: %v;", err, nil)
 	}
 
-	tests := []test {
-		{ name: "correct_update", id: "1", content: "testUpdate", want: nil },
-		{ name: "error_invalid_id", id: "", content: "testInvalidId", want: storage.ErrInvalidID },
-		{ name: "error_not_found", id: "2", content: "testNotFound", want: storage.ErrNotFound },
+	tests := []test{
+		{name: "correct_update", id: "1", content: "testUpdate", want: nil},
+		{name: "error_invalid_id", id: "", content: "testInvalidId", want: storage.ErrInvalidID},
+		{name: "error_not_found", id: "2", content: "testNotFound", want: storage.ErrNotFound},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := s.Update(tc.id, tc.content)
-			
+
 			if tc.want == nil && err == nil {
 				note, err := s.Get(tc.id)
 				if err != nil {
@@ -156,10 +156,10 @@ func TestDelete(t *testing.T) {
 		t.Fatalf("got: %v; want: %v", err, nil)
 	}
 
-	tests := []test {
-		{ name: "correct_delete", id: "1", content: "", want: nil },
-		{ name: "error_invalid_id", id: "", content: "", want: storage.ErrInvalidID },
-		{ name: "error_not_found", id: "not_realy_key", content: "", want: storage.ErrNotFound },
+	tests := []test{
+		{name: "correct_delete", id: "1", content: "", want: nil},
+		{name: "error_invalid_id", id: "", content: "", want: storage.ErrInvalidID},
+		{name: "error_not_found", id: "not_realy_key", content: "", want: storage.ErrNotFound},
 	}
 
 	for _, tc := range tests {

@@ -50,10 +50,10 @@ func TestHandleHealth(t *testing.T) {
 
 func TestHandleCreate(t *testing.T) {
 	tests := []test{
-		{ name: "correct_create", body: `{"id":"1","content":"test1"}`, wantCode: http.StatusCreated, wantErr: "" },
-		{ name: "error_invalid_body", body: `{"2":"test2"}`, wantCode: http.StatusBadRequest, wantErr: "bad_request"},
-		{ name: "error_double_body", body: `[{"id":"3","content":"test3"},{"id":"4","content":"test4"}]`, wantCode: http.StatusBadRequest, wantErr: "bad_request" },
-		{ name: "error_invalid_id", body: `{"id":"","content":"test5"}`, wantCode: http.StatusBadRequest, wantErr: "invalid_id" },
+		{name: "correct_create", body: `{"id":"1","content":"test1"}`, wantCode: http.StatusCreated, wantErr: ""},
+		{name: "error_invalid_body", body: `{"2":"test2"}`, wantCode: http.StatusBadRequest, wantErr: "bad_request"},
+		{name: "error_double_body", body: `[{"id":"3","content":"test3"},{"id":"4","content":"test4"}]`, wantCode: http.StatusBadRequest, wantErr: "bad_request"},
+		{name: "error_invalid_id", body: `{"id":"","content":"test5"}`, wantCode: http.StatusBadRequest, wantErr: "invalid_id"},
 	}
 
 	for _, tc := range tests {
@@ -118,12 +118,12 @@ func TestHandleList(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("got: %v; want: %v;", rec.Code, http.StatusOK)
 		}
-		
+
 		var notes []storage.Note
 		if err := json.Unmarshal(rec.Body.Bytes(), &notes); err != nil {
 			t.Fatalf("got: %v; want: %v;", err, nil)
 		}
-	
+
 		if len(notes) != 0 {
 			t.Fatalf("got: %v; want: %v;", len(notes), 0)
 		}
@@ -139,11 +139,11 @@ func TestHandleList(t *testing.T) {
 
 		for i := range 4 {
 			istr := strconv.Itoa(i)
-			if err := store.Create(istr, "test" + istr); err != nil {
+			if err := store.Create(istr, "test"+istr); err != nil {
 				t.Fatalf("got: %v; want: %v;", err, nil)
 			}
 		}
-		
+
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, "/notes", nil)
 		srv.Mux().ServeHTTP(rec, req)
