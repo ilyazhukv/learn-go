@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -182,4 +183,176 @@ func TestHandleList(t *testing.T) {
 			t.Fatalf("got: %v; want: %v;", len(seen), 4)
 		}
 	})
+}
+
+func TestGet(t *testing.T) {
+	store := storage.New()
+	srv := server.New(store)
+
+	for i := range 3 {
+		istr := strconv.Itoa(i)
+		if err := store.Create(istr, "test"+istr); err != nil {
+			t.Fatalf("got: %v; want: %v;", err, nil)
+		}
+	}
+
+	tests := []test{
+		{name: "correct_get_1", body: `{"id":"1","content":"test1"}`, wantCode: http.StatusOK, wantErr: ""},
+		{name: "correct_get_2", body: `{"id":"2","content":"test2"}`, wantCode: http.StatusOK, wantErr: ""},
+		{name: "error_not_found", body: `{"id":"not_real_id","content":"test3"}`, wantCode: http.StatusNotFound, wantErr: "not_found"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var wantNote storage.Note
+			if err := json.Unmarshal([]byte(tc.body), &wantNote); err != nil {
+				t.Fatalf("got: %v; want: %v;", err, nil)
+			}
+
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodGet, "/notes/"+wantNote.ID, nil)
+			srv.Mux().ServeHTTP(rec, req)
+
+			if rec.Code != tc.wantCode {
+				t.Fatalf("got: %v; want: %v;", rec.Code, tc.wantCode)
+			}
+
+			if tc.wantErr == "" {
+				var gotNote storage.Note
+				if err := json.Unmarshal(rec.Body.Bytes(), &gotNote); err != nil {
+					t.Fatalf("got: %v; want: %v;", err, nil)
+				}
+
+				if gotNote.ID != wantNote.ID {
+					t.Errorf("got: %v; want: %v;", gotNote.ID, wantNote.ID)
+				}
+
+				if gotNote.Content != wantNote.Content {
+					t.Errorf("got: %v; want: %v", gotNote.Content, wantNote.Content)
+				}
+			} else {
+				var status map[string]string
+				if err := json.Unmarshal(rec.Body.Bytes(), &status); err != nil {
+					t.Fatalf("got: %v; want: %v;", err, nil)
+				}
+
+				if status["error"] != tc.wantErr {
+					t.Fatalf("got: %v; want: %v;", status["error"], tc.wantErr)
+				}
+			}
+		})
+	}
+}
+
+func TestUpdate(t *testing.T) {
+	store := storage.New()
+	srv := server.New(store)
+
+	for i := range 3 {
+		istr := strconv.Itoa(i)
+		if err := store.Create(istr, "test"+istr); err != nil {
+			t.Fatalf("got: %v; want: %v;", err, nil)
+		}
+	}
+
+	tests := []test{
+		{name: "correct_update_1", body: `{"id":"1","content":"test1Update"}`, wantCode: http.StatusNoContent, wantErr: ""},
+		{name: "correct_update_2", body: `{"id":"2","content":"test2Update"}`, wantCode: http.StatusNoContent, wantErr: ""},
+		{name: "error_not_found", body: `{"id":"not_real_id","content":"test3"}`, wantCode: http.StatusNotFound, wantErr: "not_found"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var wantNote storage.Note
+			if err := json.Unmarshal([]byte(tc.body), &wantNote); err != nil {
+				t.Fatalf("got: %v; want: %v;", err, nil)
+			}
+
+			request := strings.NewReader(tc.body)
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPut, "/notes/"+wantNote.ID, request)
+			srv.Mux().ServeHTTP(rec, req)
+
+			if rec.Code != tc.wantCode {
+				t.Fatalf("got: %v; want: %v;", rec.Code, tc.wantCode)
+			}
+
+			if tc.wantErr == "" {
+				gotNote, err := store.Get(wantNote.ID)
+				if err != nil {
+					t.Fatalf("got: %v; want: %v;", err, nil)
+				}
+
+				if gotNote.ID != wantNote.ID {
+					t.Errorf("got: %v; want: %v;", gotNote.ID, wantNote.ID)
+				}
+
+				if gotNote.Content != wantNote.Content {
+					t.Errorf("got: %v; want: %v;", gotNote.Content, wantNote.Content)
+				}
+			} else {
+				var status map[string]string
+				if err := json.Unmarshal(rec.Body.Bytes(), &status); err != nil {
+					t.Fatalf("got: %v; want: %v;", err, nil)
+				}
+
+				if status["error"] != tc.wantErr {
+					t.Errorf("got: %v; want: %v;", status["error"], tc.wantErr)
+				}
+			}
+		})
+	}
+}
+
+func TestDelete(t *testing.T) {
+	store := storage.New()
+	srv := server.New(store)
+
+	request := `{"id":"1","content":"test1"}`
+	var wantBody storage.Note
+
+	if err := json.Unmarshal([]byte(request), &wantBody); err != nil {
+		t.Fatalf("got: %v; want: %v;", err, nil)
+	}
+
+	if err := store.Create(wantBody.ID, wantBody.Content); err != nil {
+		t.Fatalf("got: %v; want: %v;", err, nil)
+	}
+
+	tests := []test{
+		{name: "correct_delete", body: `{"id":"1","content":"test1"}`, wantCode: http.StatusNoContent, wantErr: ""},
+		{name: "error_not_found", body: `{"id":"not_real_id","content":"test2"}`, wantCode: http.StatusNotFound, wantErr: "not_found"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var wantNote storage.Note
+			if err := json.Unmarshal([]byte(tc.body), &wantNote); err != nil {
+				t.Fatalf("got: %v; want: %v;", err, nil)
+			}
+
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodDelete, "/notes/"+wantNote.ID, nil)
+			srv.Mux().ServeHTTP(rec, req)
+
+			if rec.Code != tc.wantCode {
+				t.Fatalf("got: %v; want: %v;", rec.Code, tc.wantCode)
+			}
+
+			if tc.wantErr == "" {
+				if _, err := store.Get(wantNote.ID); !errors.Is(err, storage.ErrNotFound) {
+					t.Fatalf("got: %v; want: %v;", err, storage.ErrNotFound)
+				}
+			} else {
+				var status map[string]string
+				if err := json.Unmarshal(rec.Body.Bytes(), &status); err != nil {
+					t.Fatalf("got: %v; want: %v;", err, nil)
+				}
+
+				if status["error"] != tc.wantErr {
+					t.Errorf("got: %v; want: %v;", status["error"], tc.wantErr)
+				}
+			}
+		})
+	}
 }
