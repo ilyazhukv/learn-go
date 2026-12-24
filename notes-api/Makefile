@@ -1,5 +1,8 @@
+# Copyright (c) 2026 Hayes
+# SPDX-License-Identifier: MIT
+
 APP_NAME := notes-api
-APP_VERSION := -ldflags "-X main.version=0.1.0"
+APP_VERSION := dev
 BUILD_DIR := bin
 
 all: build
@@ -9,7 +12,7 @@ run:
 
 build:
 	@mkdir -p $(BUILD_DIR)
-	go build $(APP_VERSION) -o $(BUILD_DIR)/$(APP_NAME) ./cmd/server
+	go build -ldflags "-X main.version=$(APP_VERSION)" -o $(BUILD_DIR)/$(APP_NAME) ./cmd/server
 
 test:
 	@go test -race ./...
