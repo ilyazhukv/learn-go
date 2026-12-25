@@ -2,3 +2,4 @@
 
 ## projects:
 - notes-api
+- fileserver
