@@ -4,6 +4,10 @@
 APP_NAME := loadgen
 BUILD_DIR := bin
 
+URL ?= http://127.0.0.1:8080
+NUMBER ?= 5
+CONCURRENCY ?= 1
+
 all: build
 
 build:
@@ -11,7 +15,7 @@ build:
 	go build -o $(BUILD_DIR)/$(APP_NAME) ./cmd/loadgen
 
 run:
-	@go run ./...
+	@go run ./... -url $(URL) -number $(NUMBER) -concurrency $(CONCURRENCY)
 
 test:
 	@go test -race ./...
