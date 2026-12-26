@@ -63,10 +63,7 @@ func handle(w http.ResponseWriter, r *http.Request, dir string) {
 	log.Println("rel:", rel)
 
 	fi, err := os.Stat(joined)
-	if errors.Is(err, os.ErrPermission) {
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return
-	} else if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, os.ErrNotExist) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	} else if err != nil {
@@ -81,7 +78,10 @@ func handle(w http.ResponseWriter, r *http.Request, dir string) {
 		}
 
 		de, err := os.ReadDir(joined)
-		if err != nil {
+		if errors.Is(err, os.ErrPermission) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		} else if err != nil {
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -106,14 +106,17 @@ func handle(w http.ResponseWriter, r *http.Request, dir string) {
 		w.Write([]byte(b.String()))
 	} else {
 		f, err := os.Open(joined)
-		if err != nil {
+		if errors.Is(err, os.ErrPermission) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		} else if err != nil {
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
 		defer f.Close()
 
 		w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(joined)))
-		w.Header().Set("Content-Lenght", strconv.FormatInt(fi.Size(), 10))
+		w.Header().Set("Content-Length", strconv.FormatInt(fi.Size(), 10))
 		io.Copy(w, f)
 	}
 }
