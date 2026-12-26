@@ -3,3 +3,4 @@
 ## projects:
 - notes-api
 - fileserver
+- loadgen
